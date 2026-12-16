@@ -86,7 +86,7 @@ const ANIME_SCENES: AnimeScene[] = [
 ]
 
 export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLoginProps) {
-  const [phase, setPhase] = useState<'anime' | 'login'>('anime')
+  const [phase, setPhase] = useState<'splash' | 'anime' | 'login'>('splash')
   const [sceneIdx, setSceneIdx] = useState(0)
   const [loginTab, setLoginTab] = useState<'sso' | 'email'>('sso')
   const [email, setEmail] = useState('')
@@ -131,17 +131,13 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
     }
   }, [onComplete])
 
-  // Speak each anime scene & auto-advance (~1 min total across 6 scenes)
+  // Play mastered/cloned MP3 clip per anime scene (no robotic browser TTS auto-play)
   useEffect(() => {
     if (phase !== 'anime') return
     if (sceneIdx === 0) {
-      voiceEngine.playClip('/audio/buddy/hey-bro.mp3', `${scene.title}. ${scene.dialogue}`)
-    } else if (sceneIdx === 2) {
-      voiceEngine.playClip('/audio/buddy/tension-mat-le.mp3', `${scene.title}. ${scene.dialogue}`)
+      voiceEngine.playClip('/audio/buddy/buddy-real-intro.mp3')
     } else if (sceneIdx === 5) {
-      voiceEngine.playClip('/audio/buddy/kya-baat-hai.mp3', `${scene.title}. ${scene.dialogue}`)
-    } else {
-      voiceEngine.speak(`${scene.title}. ${scene.dialogue}`)
+      voiceEngine.playClip('/audio/buddy/kya-baat-hai.mp3')
     }
 
     const timer = setTimeout(() => {
@@ -155,14 +151,11 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
     return () => {
       clearTimeout(timer)
     }
-  }, [phase, sceneIdx, scene.title, scene.dialogue, scene.durationMs])
+  }, [phase, sceneIdx, scene.durationMs])
 
   useEffect(() => {
-    if (phase === 'login') {
-      voiceEngine.speak('Chalo ab HackLab account se login karo, phir seedha TREE world mein chalte hain!')
-    }
     return () => voiceEngine.stop()
-  }, [phase])
+  }, [])
 
   const handleNextScene = () => {
     soundEngine.click()
@@ -233,6 +226,54 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
     } finally {
       setLoading(false)
     }
+  }
+
+  if (phase === 'splash') {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#04120c] text-[#f5f0e1] px-4 text-center overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 30%, rgba(251, 191, 36, 0.18), rgba(16, 68, 45, 0.5) 45%, #030c08 88%)',
+          }}
+        />
+        <motion.div
+          initial={{ opacity: 0, y: 16, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          className="relative z-10 max-w-md w-full flex flex-col items-center"
+        >
+          <img src="/assets/hacklab-logo.png" alt="HackLab" className="h-7 object-contain mb-4 opacity-95" />
+          <BuddyCharacter mood="idle" size="xl" className="mb-4" />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900/60 border border-emerald-600/40 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-300 mb-3">
+            <Sparkles className="w-3.5 h-3.5" /> TREE — The Living World
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5e1a4] mb-2">
+            Buddy Ki Kahani
+          </h1>
+          <p className="text-xs sm:text-sm text-emerald-100/80 mb-6">
+            1 minute ka anime adventure — sound on karke dekhna bro!
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={() => {
+                soundEngine.unlock()
+                setPhase('anime')
+              }}
+              className="game-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-b from-[#e5b85b] to-[#c48d28] text-[#1b1404] font-display font-bold text-base px-8 py-3.5 shadow-[0_5px_0_#8a5e14] cursor-pointer"
+            >
+              Start Story <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleSkipToLogin}
+              className="rounded-2xl bg-emerald-950/90 border border-emerald-700/60 px-5 py-3.5 text-xs font-bold text-emerald-200 hover:border-amber-400/50 cursor-pointer"
+            >
+              Direct Login
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    )
   }
 
   if (phase === 'login') {

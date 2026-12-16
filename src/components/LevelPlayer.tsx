@@ -50,13 +50,6 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
   const [buddyMood, setBuddyMood] = useState<BuddyMood>(level.storyIntro[0]?.mood ?? 'idle')
   const [buddyLine, setBuddyLine] = useState<string>(level.storyIntro[0]?.text ?? '')
 
-  // Buddy speaks aloud every time buddyLine changes!
-  useEffect(() => {
-    if (buddyLine) {
-      voiceEngine.speak(buddyLine)
-    }
-  }, [buddyLine])
-
   useEffect(() => {
     return () => voiceEngine.stop()
   }, [])
