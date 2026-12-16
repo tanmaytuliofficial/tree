@@ -96,8 +96,33 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
 
   const scene = ANIME_SCENES[sceneIdx]
 
-  // Check if returning from HackLab SSO callback (?sso_user=... or ?name=...)
+  // Check if returning from HackLab SSO callback (#access_token=...&refresh_token=...) or ?sso_user=
   useEffect(() => {
+    const hashRaw = window.location.hash.replace(/^#/, '')
+    const hashParams = new URLSearchParams(hashRaw)
+    const accessToken = hashParams.get('access_token')
+    const refreshToken = hashParams.get('refresh_token')
+
+    if (accessToken && refreshToken) {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+      voiceEngine.stop()
+      if (supabase) {
+        void supabase.auth
+          .setSession({ access_token: accessToken, refresh_token: refreshToken })
+          .then(({ data }) => {
+            const u = data.user
+            const name =
+              (u?.user_metadata?.full_name as string | undefined) ||
+              u?.email?.split('@')[0] ||
+              'HackLab Builder'
+            onComplete(name)
+          })
+      } else {
+        onComplete('HackLab Builder')
+      }
+      return
+    }
+
     const params = new URLSearchParams(window.location.search)
     const ssoUser = params.get('sso_user') || params.get('name')
     if (ssoUser) {
@@ -149,13 +174,17 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
 
   const handleHackLabSso = () => {
     soundEngine.unlock()
-    const configuredSso = import.meta.env.VITE_HACKLAB_SSO_URL as string | undefined
-    if (configuredSso) {
-      const redirect = encodeURIComponent(window.location.href)
-      window.location.href = `${configuredSso}?app=tree&redirect=${redirect}`
+    const authBase =
+      (import.meta.env.VITE_HACKLAB_AUTH_URL as string | undefined) ||
+      (import.meta.env.VITE_HACKLAB_SSO_URL as string | undefined)
+    if (authBase) {
+      const cleanBase = authBase.replace(/\/+$/, '')
+      const ssoEndpoint = cleanBase.endsWith('/sso') ? cleanBase : `${cleanBase}/sso`
+      const redirect = encodeURIComponent(window.location.origin)
+      window.location.href = `${ssoEndpoint}?app=TREE&redirect=${redirect}`
       return
     }
-    // Local / Instant HackLab SSO route fallback
+    // Local / Instant HackLab SSO route fallback when VITE_HACKLAB_AUTH_URL is not set
     voiceEngine.stop()
     onComplete(initialName && initialName !== 'Explorer' ? initialName : 'HackLab Builder')
   }
