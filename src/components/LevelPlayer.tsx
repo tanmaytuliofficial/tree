@@ -104,6 +104,7 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
     setBuddyMood('celebrating')
     setBuddyLine(level.celebrationText)
     soundEngine.complete()
+    voiceEngine.playClip('/audio/buddy/kya-baat-hai.mp3', level.celebrationText)
     try {
       void confetti({
         particleCount: 80,

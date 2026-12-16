@@ -134,7 +134,15 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
   // Speak each anime scene & auto-advance (~1 min total across 6 scenes)
   useEffect(() => {
     if (phase !== 'anime') return
-    voiceEngine.speak(`${scene.title}. ${scene.dialogue}`)
+    if (sceneIdx === 0) {
+      voiceEngine.playClip('/audio/buddy/hey-bro.mp3', `${scene.title}. ${scene.dialogue}`)
+    } else if (sceneIdx === 2) {
+      voiceEngine.playClip('/audio/buddy/tension-mat-le.mp3', `${scene.title}. ${scene.dialogue}`)
+    } else if (sceneIdx === 5) {
+      voiceEngine.playClip('/audio/buddy/kya-baat-hai.mp3', `${scene.title}. ${scene.dialogue}`)
+    } else {
+      voiceEngine.speak(`${scene.title}. ${scene.dialogue}`)
+    }
 
     const timer = setTimeout(() => {
       if (sceneIdx < ANIME_SCENES.length - 1) {

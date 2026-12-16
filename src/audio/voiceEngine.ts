@@ -1,5 +1,6 @@
 class VoiceEngine {
   private enabled = true
+  private currentAudio: HTMLAudioElement | null = null
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled
@@ -9,11 +10,35 @@ class VoiceEngine {
   }
 
   stop() {
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause()
+        this.currentAudio.currentTime = 0
+      } catch {
+        // ignore
+      }
+      this.currentAudio = null
+    }
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
     try {
       window.speechSynthesis.cancel()
     } catch {
       // ignore
+    }
+  }
+
+  playClip(clipUrl: string, fallbackText?: string) {
+    if (!this.enabled || typeof window === 'undefined') return
+    this.stop()
+    try {
+      const audio = new Audio(clipUrl)
+      audio.volume = 0.95
+      this.currentAudio = audio
+      audio.play().catch(() => {
+        if (fallbackText) this.speak(fallbackText)
+      })
+    } catch {
+      if (fallbackText) this.speak(fallbackText)
     }
   }
 
@@ -23,7 +48,7 @@ class VoiceEngine {
     if (!clean) return
 
     try {
-      window.speechSynthesis.cancel()
+      this.stop()
       const utter = new SpeechSynthesisUtterance(clean)
       const voices = window.speechSynthesis.getVoices()
       const preferred =
@@ -38,7 +63,7 @@ class VoiceEngine {
       utter.volume = 0.95
       window.speechSynthesis.speak(utter)
     } catch {
-      // ignore speech synthesis errors
+      // ignore
     }
   }
 }
