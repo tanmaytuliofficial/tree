@@ -209,13 +209,15 @@ class TreeWorldScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
     this.add
-      .text(arenaX, arenaY + 11, '[PLACEHOLDER: arena-landmark.webp]', {
+      .text(arenaX, arenaY + 11, 'Solo Practice Sprint · 6h–48h', {
         fontFamily: 'JetBrains Mono, monospace',
         fontSize: '9px',
         color: '#93A097',
       })
       .setOrigin(0.5)
-    arenaCard.on('pointerup', () => this.callbacksRef.current.onOpenArena())
+    arenaCard.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.getDistance() < 14) this.callbacksRef.current.onOpenArena()
+    })
 
     // 7. Render all 17 Level Nodes
     this.renderNodes()
@@ -295,7 +297,8 @@ class TreeWorldScene extends Phaser.Scene {
   private renderNodes() {
     this.nodeContainers.forEach((c) => c.destroy())
     this.nodeContainers.clear()
-    this.currentPulse?.stop()
+    this.currentPulse?.remove()
+    this.currentPulse = undefined
 
     WEB_FOUNDATIONS_NODES.forEach((node) => {
       const { state, stars } = this.getNodeState(node.id)
@@ -359,7 +362,9 @@ class TreeWorldScene extends Phaser.Scene {
 
       if (state !== 'locked') {
         card.setInteractive({ useHandCursor: true })
-        card.on('pointerup', () => this.callbacksRef.current.onOpenLevel(node.id))
+        card.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+          if (pointer.getDistance() < 14) this.callbacksRef.current.onOpenLevel(node.id)
+        })
       }
 
       this.nodeContainers.set(node.id, container)
@@ -371,9 +376,11 @@ class TreeWorldScene extends Phaser.Scene {
     this.currentNodeId = nodeId
     this.completedNodes = completedNodes
     if (!this.isReady) return
-    this.renderNodes()
-    if (!changedNode) return
-    this.moveBuddyToNode(nodeId)
+    if (changedNode) {
+      this.moveBuddyToNode(nodeId)
+    } else {
+      this.renderNodes()
+    }
   }
 
   public moveBuddyToNode(nodeId: string) {

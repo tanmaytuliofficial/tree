@@ -35,8 +35,10 @@ type MobileTab = 'instructions' | 'code' | 'output'
 export function LessonPage() {
   const navigate = useNavigate()
   const { nodeId } = useParams<{ nodeId?: string }>()
-  const { progress, currentNodeId, completeLesson } = useProgress()
+  const { progress, currentNodeId, getNodeState, completeLesson } = useProgress()
   const lesson = getLessonById(nodeId ?? currentNodeId)
+  const currentLesson = getLessonById(currentNodeId)
+  const nodeState = getNodeState(lesson.id).state
 
   const [stage, setStage] = useState<Stage>('teach')
   const [slideIdx, setSlideIdx] = useState(0)
@@ -66,6 +68,7 @@ export function LessonPage() {
     setStage('teach')
     setSlideIdx(0)
     setCheckIdx(0)
+    setMobileTab('instructions')
     setCode(lesson.starterCode)
     setHintsUsed(0)
     setUsedSolution(false)
@@ -160,6 +163,33 @@ export function LessonPage() {
     setCode(lesson.solutionCode)
     setBuddyMood('teaching')
     setBuddyMsg(lesson.solutionReasoning)
+  }
+
+  if (nodeState === 'locked') {
+    return (
+      <div className="max-w-lg mx-auto py-8">
+        <Card className="text-center space-y-5">
+          <div className="flex justify-center">
+            <BuddyCharacter mood="thinking" size="lg" />
+          </div>
+          <div className="space-y-1">
+            <Badge tone="neutral">Locked Node · {lesson.code}</Badge>
+            <h1 className="text-xl font-semibold mt-2">{lesson.title}</h1>
+            <p style={{ color: 'var(--muted)' }} className="text-sm">
+              Complete the earlier nodes on your Living Tree to unlock this level.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              Back to Tree World
+            </Button>
+            <Button onClick={() => navigate(`/level/${currentLesson.id}`)}>
+              Open Level {currentLesson.code} <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </Card>
+      </div>
+    )
   }
 
   // Stage 1: Buddy Teaches

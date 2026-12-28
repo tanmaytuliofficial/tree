@@ -259,22 +259,45 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const submitSprint = useCallback(
     (sprint: Omit<SubmittedSprint, 'id' | 'submittedAt'>) => {
+      const today = getLocalDateKey()
+      const nextXp = progress.xp + 120
+      const nextStreak =
+        progress.lastActiveDate === today ? Math.max(1, progress.streakDays) : progress.streakDays + 1
+
       const entry: SubmittedSprint = {
         ...sprint,
         id: `sprint-${Date.now()}`,
-        submittedAt: new Date().toISOString().slice(0, 10),
+        submittedAt: today,
       }
       setProgress((prev) => {
         const nextBadges = Array.from(new Set([...prev.badges, 'first-sprint']))
         return {
           ...prev,
           xp: prev.xp + 120,
+          streakDays: nextStreak,
+          lastActiveDate: today,
           badges: nextBadges,
           submittedSprints: [entry, ...prev.submittedSprints],
         }
       })
+
+      if (user && supabase) {
+        void supabase.from('tree_profiles').upsert(
+          {
+            user_id: user.id,
+            display_name: displayName,
+            xp: nextXp,
+            streak_days: nextStreak,
+            streak_freezes: progress.streakFreezes,
+            last_active_date: today,
+            daily_quest_done_date: progress.dailyQuestDoneDate,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id' }
+        )
+      }
     },
-    []
+    [progress, user, displayName]
   )
 
   const toggleMute = useCallback(() => {

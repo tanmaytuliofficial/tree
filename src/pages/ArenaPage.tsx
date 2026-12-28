@@ -71,12 +71,27 @@ export function ArenaPage() {
     setTimeout(() => setCopiedTpl(null), 1500)
   }
 
+  const normalizeUrl = (raw: string): string | null => {
+    const trimmed = raw.trim()
+    if (!trimmed) return null
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    try {
+      const parsed = new URL(withProtocol)
+      if (!parsed.hostname.includes('.')) return null
+      return parsed.toString()
+    } catch {
+      return null
+    }
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!repoUrl.trim() || !liveUrl.trim()) {
+    const normalizedRepo = normalizeUrl(repoUrl)
+    const normalizedLive = normalizeUrl(liveUrl)
+    if (!normalizedRepo || !normalizedLive) {
       sfx.fail()
-      setError('Please provide both your GitHub repository link and live deployed URL.')
+      setError('Please enter valid GitHub repository and live deployed URLs (e.g. https://github.com/...).')
       return
     }
     sfx.complete()
@@ -87,8 +102,8 @@ export function ArenaPage() {
       mustHaves,
       pitchProblem: pitchProblem || coreProblem,
       pitchSolution: pitchSolution || mustHaves.join(', '),
-      repoUrl: repoUrl.trim(),
-      liveUrl: liveUrl.trim(),
+      repoUrl: normalizedRepo,
+      liveUrl: normalizedLive,
       rubricScores: rubric,
     })
     navigate('/profile')

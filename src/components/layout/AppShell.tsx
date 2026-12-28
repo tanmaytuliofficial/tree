@@ -4,18 +4,20 @@ import { GitBranch, Code2, Trophy, User, Sun, Moon, Flame, Volume2, VolumeX } fr
 import { useTheme } from '@/context/ThemeContext'
 import { useAuth } from '@/context/AuthContext'
 import { useProgress } from '@/store/progressStore'
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Tree World', icon: GitBranch },
-  { to: '/level', label: 'Level 01', icon: Code2 },
-  { to: '/arena', label: 'Arena', icon: Trophy },
-  { to: '/profile', label: 'Profile', icon: User },
-]
+import { WEB_FOUNDATIONS_NODES } from '@/data/treeData'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme()
   const { displayName } = useAuth()
-  const { progress, rank, toggleMute } = useProgress()
+  const { progress, rank, currentNodeId, toggleMute } = useProgress()
+
+  const currentNode = WEB_FOUNDATIONS_NODES.find((n) => n.id === currentNodeId)
+  const navItems = [
+    { to: '/', label: 'Tree World', icon: GitBranch },
+    { to: `/level/${currentNodeId}`, label: `Level ${currentNode?.code ?? '01'}`, icon: Code2 },
+    { to: '/arena', label: 'Arena', icon: Trophy },
+    { to: '/profile', label: 'Profile', icon: User },
+  ]
 
   return (
     <div style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }} className="min-h-screen flex flex-col">
@@ -45,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
 
             <nav aria-label="Primary" className="hidden md:flex items-center gap-1 ml-2">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon
                 return (
                   <NavLink
@@ -129,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           style={{ borderTop: '1px solid var(--border)' }}
           className="md:hidden flex items-center justify-around px-2 py-1.5"
         >
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon
             return (
               <NavLink
