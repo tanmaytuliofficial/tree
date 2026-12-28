@@ -1,5 +1,13 @@
 import { motion } from 'framer-motion'
-import type { BuddyMood } from '@/types/game'
+
+export type BuddyMood =
+  | 'idle'
+  | 'happy'
+  | 'thinking'
+  | 'confused'
+  | 'celebrating'
+  | 'teaching'
+  | 'walking'
 
 interface BuddyCharacterProps {
   mood?: BuddyMood
