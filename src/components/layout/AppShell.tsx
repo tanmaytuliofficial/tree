@@ -1,7 +1,8 @@
 import React from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import { GitBranch, Code2, Trophy, User, Sun, Moon, Flame } from 'lucide-react'
+import { GitBranch, Code2, Trophy, User, Sun, Moon, Flame, Volume2, VolumeX } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
+import { useProgress } from '@/store/progressStore'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Tree World', icon: GitBranch },
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme()
+  const { progress, rank, toggleMute } = useProgress()
 
   return (
     <div style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }} className="min-h-screen flex flex-col">
@@ -72,12 +74,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               className="hidden sm:inline-flex items-center gap-3 rounded-[8px] px-3 py-1 text-xs font-mono"
             >
-              <span>Rank: Seed</span>
-              <span>0 XP</span>
+              <span>Rank: {rank}</span>
+              <span>{progress.xp} XP</span>
               <span className="inline-flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} /> 0d
+                <Flame className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} /> {progress.streakDays}d
               </span>
             </div>
+
+            <button
+              onClick={toggleMute}
+              aria-label={progress.muted ? 'Unmute sound effects' : 'Mute sound effects'}
+              style={{
+                backgroundColor: 'var(--surface-elevated)',
+                border: '1px solid var(--border)',
+                color: progress.muted ? 'var(--muted)' : 'var(--text)',
+              }}
+              className="w-8 h-8 rounded-[8px] flex items-center justify-center cursor-pointer"
+            >
+              {progress.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
 
             <button
               onClick={toggleTheme}

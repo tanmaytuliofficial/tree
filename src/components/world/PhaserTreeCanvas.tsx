@@ -5,6 +5,7 @@ import { REQUIRED_WORLD_ASSETS } from '@/data/worldAssets'
 
 interface PhaserTreeCanvasProps {
   currentNodeId: string
+  completedNodes: Record<string, number>
   onOpenLevel: (nodeId: string) => void
   onOpenArena: () => void
   recenterSignal: number
@@ -15,6 +16,7 @@ const WORLD_HEIGHT = 2120
 
 export function PhaserTreeCanvas({
   currentNodeId,
+  completedNodes,
   onOpenLevel,
   onOpenArena,
   recenterSignal,
@@ -28,7 +30,7 @@ export function PhaserTreeCanvas({
     const container = hostRef.current
     if (!container) return
 
-    const scene = new TreeWorldScene(currentNodeId, callbacksRef)
+    const scene = new TreeWorldScene(currentNodeId, completedNodes, callbacksRef)
     sceneRef.current = scene
 
     const game = new Phaser.Game({
@@ -53,8 +55,8 @@ export function PhaserTreeCanvas({
   }, [])
 
   useEffect(() => {
-    sceneRef.current?.moveBuddyToNode(currentNodeId)
-  }, [currentNodeId])
+    sceneRef.current?.syncProgress(currentNodeId, completedNodes)
+  }, [currentNodeId, completedNodes])
 
   useEffect(() => {
     if (recenterSignal > 0) {
@@ -73,17 +75,20 @@ export function PhaserTreeCanvas({
 
 class TreeWorldScene extends Phaser.Scene {
   private currentNodeId: string
+  private completedNodes: Record<string, number>
   private callbacksRef: React.MutableRefObject<{
     onOpenLevel: (id: string) => void
     onOpenArena: () => void
   }>
   private missingAssets = new Set<string>()
+  private isReady = false
   private buddyContainer?: Phaser.GameObjects.Container
   private nodeContainers = new Map<string, Phaser.GameObjects.Container>()
   private currentPulse?: Phaser.Tweens.Tween
 
   constructor(
     initialNodeId: string,
+    initialCompleted: Record<string, number>,
     callbacksRef: React.MutableRefObject<{
       onOpenLevel: (id: string) => void
       onOpenArena: () => void
@@ -91,6 +96,7 @@ class TreeWorldScene extends Phaser.Scene {
   ) {
     super('TreeWorldScene')
     this.currentNodeId = initialNodeId
+    this.completedNodes = initialCompleted
     this.callbacksRef = callbacksRef
   }
 
@@ -265,6 +271,7 @@ class TreeWorldScene extends Phaser.Scene {
       this.focusCameraOnBuddy(false)
     })
 
+    this.isReady = true
     this.focusCameraOnBuddy(false)
   }
 
@@ -281,11 +288,10 @@ class TreeWorldScene extends Phaser.Scene {
   }
 
   private getNodeState(nodeId: string): { state: TreeNodeState; stars: number } {
-    const bottomUp = [...WEB_FOUNDATIONS_NODES].reverse()
-    const pos = bottomUp.findIndex((n) => n.id === nodeId)
-    const cur = bottomUp.findIndex((n) => n.id === this.currentNodeId)
-    if (pos < cur) return { state: pos === 0 ? 'mastered' : 'done', stars: pos === 0 ? 3 : 2 }
-    if (pos === cur) return { state: 'current', stars: 0 }
+    const stars = this.completedNodes[nodeId] ?? 0
+    if (stars >= 3) return { state: 'mastered', stars }
+    if (stars >= 1) return { state: 'done', stars }
+    if (nodeId === this.currentNodeId) return { state: 'current', stars: 0 }
     return { state: 'locked', stars: 0 }
   }
 
@@ -363,9 +369,19 @@ class TreeWorldScene extends Phaser.Scene {
     })
   }
 
-  public moveBuddyToNode(nodeId: string) {
-    if (this.currentNodeId === nodeId) return
+  public syncProgress(nodeId: string, completedNodes: Record<string, number>) {
+    const changedNode = this.currentNodeId !== nodeId
     this.currentNodeId = nodeId
+    this.completedNodes = completedNodes
+    if (!this.isReady) return
+    this.renderNodes()
+    if (!changedNode) return
+    this.moveBuddyToNode(nodeId)
+  }
+
+  public moveBuddyToNode(nodeId: string) {
+    this.currentNodeId = nodeId
+    if (!this.isReady) return
     this.renderNodes()
 
     const target = WEB_FOUNDATIONS_NODES.find((n) => n.id === nodeId)
@@ -396,6 +412,7 @@ class TreeWorldScene extends Phaser.Scene {
   }
 
   public focusCameraOnBuddy(smooth: boolean) {
+    if (!this.isReady || !this.cameras?.main) return
     const cam = this.cameras.main
     const target = WEB_FOUNDATIONS_NODES.find((n) => n.id === this.currentNodeId)
     if (!target) return

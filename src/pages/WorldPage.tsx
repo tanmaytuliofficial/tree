@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Compass, FileImage } from 'lucide-react'
 import { WEB_FOUNDATIONS_NODES } from '@/data/treeData'
 import { REQUIRED_WORLD_ASSETS } from '@/data/worldAssets'
+import { useProgress } from '@/store/progressStore'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -14,21 +15,23 @@ const PhaserTreeCanvas = lazy(() =>
 
 export function WorldPage() {
   const navigate = useNavigate()
-  const [currentNodeId, setCurrentNodeId] = useState<string>('wf-01')
+  const { progress, currentNodeId, clearUnlockHighlight } = useProgress()
   const [recenterSignal, setRecenterSignal] = useState(0)
   const [showAssetsList, setShowAssetsList] = useState(false)
+
+  useEffect(() => {
+    if (progress.recentlyUnlockedNodeId) {
+      const t = setTimeout(() => clearUnlockHighlight(), 1400)
+      return () => clearTimeout(t)
+    }
+  }, [progress.recentlyUnlockedNodeId, clearUnlockHighlight])
 
   const currentNode =
     WEB_FOUNDATIONS_NODES.find((n) => n.id === currentNodeId) ??
     WEB_FOUNDATIONS_NODES[WEB_FOUNDATIONS_NODES.length - 1]
 
-  const handleToggleHop = () => {
-    setCurrentNodeId((id) => (id === 'wf-01' ? 'wf-02' : 'wf-01'))
-  }
-
   return (
     <div className="space-y-3">
-      {/* Lazy-Loaded Phaser 2D Game World */}
       <div
         style={{
           border: '1px solid var(--border)',
@@ -45,20 +48,17 @@ export function WorldPage() {
         >
           <PhaserTreeCanvas
             currentNodeId={currentNodeId}
+            completedNodes={progress.completedNodes}
             onOpenLevel={() => navigate('/level')}
             onOpenArena={() => navigate('/arena')}
             recenterSignal={recenterSignal}
           />
         </Suspense>
 
-        {/* Minimal Floating World Controls */}
         <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="sm" onClick={() => setRecenterSignal((s) => s + 1)}>
               <Compass className="w-3.5 h-3.5" /> Back to Buddy
-            </Button>
-            <Button variant="secondary" size="sm" onClick={handleToggleHop}>
-              {currentNodeId === 'wf-01' ? 'Demo: Hop to 02' : 'Demo: Back to 01'}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => setShowAssetsList((v) => !v)}>
               <FileImage className="w-3.5 h-3.5" /> {showAssetsList ? 'Hide' : 'Art'} Spec
@@ -73,7 +73,6 @@ export function WorldPage() {
         </div>
       </div>
 
-      {/* Collapsible Missing Art Manifest (from Section 3A) */}
       {showAssetsList && (
         <Card className="space-y-3">
           <div className="flex items-center justify-between gap-2">
