@@ -45,56 +45,6 @@ export interface LevelBlueprint {
   badgeReward?: string
 }
 
-function toWhatsAppHinglish(text: string): string {
-  return text
-    .replace(/\bWelcome to\b/gi, 'Swagat hai')
-    .replace(/\bBefore we\b/gi, 'Isse pehle ki hum')
-    .replace(/\bLet’s\b|\bLet's\b/gi, 'Chalo')
-    .replace(/\bYes!\b/g, 'Haan bilkul!')
-    .replace(/\bSpot on!\b/g, 'Ekdum sahi pakda bro!')
-    .replace(/\bExactly!\b/g, 'Bilkul sahi!')
-    .replace(/\bAwesome!\b/g, 'Kya baat hai!')
-    .replace(/\bCareful!\b/g, 'Sambhal ke!')
-    .replace(/\bNot quite!\b/g, 'Arre thoda miss ho gaya!')
-    .replace(/\bYou’re\b|\bYou're\b/gi, 'Tu')
-    .replace(/\bNext:\b/g, 'Ab aage:')
-    .replace(/\bComplete!\b/g, 'Complete ho gaya bro!')
-    .replace(/\bVICTORY!!\b/g, 'JEET GAYE BRO!!')
-    .replace(/\bCongratulations\b/gi, 'Mubarak ho')
-    .replace(/\bWhat happens\b/gi, 'Kya hota hai')
-    .replace(/\bWhy\b/g, 'Kyun')
-}
-
-function hinglishActivity(act: LevelActivity): LevelActivity {
-  if (
-    act.type === 'multiple_choice' ||
-    act.type === 'predict_output' ||
-    act.type === 'find_mistake'
-  ) {
-    return {
-      ...act,
-      options: act.options.map((o) => ({
-        ...o,
-        buddyFeedback: toWhatsAppHinglish(o.buddyFeedback),
-      })),
-    }
-  }
-  if (act.type === 'match_component') {
-    return { ...act, buddySuccess: toWhatsAppHinglish(act.buddySuccess) }
-  }
-  if (act.type === 'arrange_sequence' || act.type === 'drag_drop') {
-    return {
-      ...act,
-      buddySuccess: toWhatsAppHinglish(act.buddySuccess),
-      buddyHint: toWhatsAppHinglish(act.buddyHint),
-    }
-  }
-  if ('buddySuccess' in act) {
-    return { ...act, buddySuccess: toWhatsAppHinglish(act.buddySuccess) }
-  }
-  return act
-}
-
 export function buildGroveLevels(
   regionId: RegionId,
   blueprints: LevelBlueprint[]
@@ -118,14 +68,14 @@ export function buildGroveLevels(
       badgeReward: bp.badgeReward,
       mapPos: GROVE_POSITIONS_20[idx % 20],
       storyIntro: [
-        { mood: 'happy', speaker: 'Buddy', text: `Arre bro! ${toWhatsAppHinglish(bp.story)}` },
-        { mood: 'teaching', speaker: 'Buddy', text: `Samajh le simple mein: ${toWhatsAppHinglish(bp.explain)}` },
+        { mood: 'happy', speaker: 'Buddy', text: bp.story },
+        { mood: 'teaching', speaker: 'Buddy', text: bp.explain },
       ],
       demo: bp.demo,
-      activity: hinglishActivity(bp.activity),
-      challenge: hinglishActivity(bp.challenge),
-      celebrationText: `Mast kaam kiya yaar! ${toWhatsAppHinglish(bp.celebration)}`,
-      nextTeaser: toWhatsAppHinglish(bp.nextTeaser),
+      activity: bp.activity,
+      challenge: bp.challenge,
+      celebrationText: bp.celebration,
+      nextTeaser: bp.nextTeaser,
     }
   })
 }

@@ -52,15 +52,16 @@ class VoiceEngine {
       const utter = new SpeechSynthesisUtterance(clean)
       const voices = window.speechSynthesis.getVoices()
       const preferred =
-        voices.find((v) => v.lang.toLowerCase().includes('en-in')) ??
-        voices.find((v) => v.lang.toLowerCase().includes('hi-in')) ??
+        voices.find((v) => v.name.includes('Natural') && v.lang.toLowerCase().startsWith('en')) ??
+        voices.find((v) => v.name.includes('Google') && v.lang.toLowerCase().startsWith('en')) ??
+        voices.find((v) => v.lang.toLowerCase() === 'en-us') ??
         voices.find((v) => v.lang.toLowerCase().startsWith('en')) ??
         voices[0]
 
       if (preferred) utter.voice = preferred
-      utter.rate = 1.02
-      utter.pitch = 1.08
-      utter.volume = 0.95
+      utter.rate = 1.0
+      utter.pitch = 1.05
+      utter.volume = 0.92
       window.speechSynthesis.speak(utter)
     } catch {
       // ignore

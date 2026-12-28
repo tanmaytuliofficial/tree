@@ -25,63 +25,63 @@ interface AnimeScene {
 const ANIME_SCENES: AnimeScene[] = [
   {
     chapterTag: 'SCENE 01 • THE BLACKOUT',
-    title: 'Andheri Raat... Jab Sab Band Ho Gaya',
+    title: 'A Stormy Night... When the Lights Went Out',
     dialogue:
-      'Ek raat achanak poore Circuit Grove ki bijli chali gayi. Tez toofan aaya aur saare energy lamps bujh gaye!',
+      'One night, a sudden storm swept across Circuit Grove. Every ancient energy lamp flickered and went dark.',
     mood: 'confused',
     bg: 'radial-gradient(circle at 50% 35%, rgba(30, 58, 138, 0.35), #030914 80%)',
     effect: 'storm',
-    durationMs: 10000,
+    durationMs: 9000,
   },
   {
     chapterTag: 'SCENE 02 • THE STRUGGLE',
-    title: 'Akela Buddy... Bina Kisi Help Ke',
+    title: 'Alone in the Dark',
     dialogue:
-      'Main akela bhatak raha tha. Haath mein toota hua circuit tha, code crash ho raha tha, aur har rasta band lag raha tha...',
+      'I wandered through the forest alone—a broken circuit in one hand, crashing code in the other, and every path seeming closed.',
     mood: 'confused',
     bg: 'radial-gradient(circle at 50% 45%, rgba(127, 29, 29, 0.28), #07090f 82%)',
     effect: 'rain',
-    durationMs: 10000,
+    durationMs: 9000,
   },
   {
     chapterTag: 'SCENE 03 • THE SPARK',
-    title: 'Mitti Ke Neeche Ek Chhoti Si Chingari',
+    title: 'A Tiny Ember Beneath the Roots',
     dialogue:
-      'Jab main bilkul haar maanne wala tha, tabhi zameen ke neeche ek chhoti si golden spark chamki — ek zinda jadd!',
+      'Just when I was ready to give up, a small golden spark shimmered beneath the moss—a living root waiting to wake.',
     mood: 'thinking',
     bg: 'radial-gradient(circle at 50% 50%, rgba(180, 83, 9, 0.28), #05120c 80%)',
     effect: 'ember',
-    durationMs: 10000,
+    durationMs: 9000,
   },
   {
     chapterTag: 'SCENE 04 • NEVER GIVE UP',
-    title: 'Galti Se Seekhna Hi Asli Power Hai',
+    title: 'Learning From Every Mistake',
     dialogue:
-      'Maine ek wire joda, phir doosra... 10 baar fail hua, par har baar ek nayi cheez seekhi! Dheere dheere roshni wapas aane lagi.',
+      'I connected one wire, then another. I failed ten times, but each failure taught me something new—and slowly, the light returned.',
     mood: 'teaching',
     bg: 'radial-gradient(circle at 50% 35%, rgba(217, 119, 6, 0.32), #061810 80%)',
     effect: 'rise',
-    durationMs: 10000,
+    durationMs: 9000,
   },
   {
     chapterTag: 'SCENE 05 • THE AWAKENING',
-    title: 'Aur Phir Jaag Utha... THE LIVING TREE!',
+    title: 'And Then... The Living Tree Awoke',
     dialogue:
-      'Us ek chhoti si koshish se poora Ancient TREE jaag utha! Roots se leke Robotics ke aasmaan tak nayi jaan aa gayi!',
+      'From that single spark, the ancient Living Tree came back to life—from its deepest roots all the way to the Robotics canopy!',
     mood: 'happy',
     bg: 'radial-gradient(circle at 50% 30%, rgba(16, 185, 129, 0.3), #04140c 82%)',
     effect: 'tree',
-    durationMs: 10000,
+    durationMs: 9000,
   },
   {
     chapterTag: 'SCENE 06 • YOUR TURN',
-    title: 'Ab Teri Baari Hai, Partner!',
+    title: 'Now It Is Your Turn, Explorer',
     dialogue:
-      'Main aage akela nahi ja sakta bro. HackLab se login kar aur chal mere saath — apan milke yeh poori duniya roshan karenge!',
+      'I cannot restore the whole forest alone. Sign in with HackLab and join me—together we will master technology and light up this world!',
     mood: 'celebrating',
     bg: 'radial-gradient(circle at 50% 30%, rgba(251, 191, 36, 0.28), #05170e 82%)',
     effect: 'call',
-    durationMs: 10000,
+    durationMs: 9000,
   },
 ]
 
@@ -131,14 +131,10 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
     }
   }, [onComplete])
 
-  // Play mastered/cloned MP3 clip per anime scene (no robotic browser TTS auto-play)
+  // Speak each anime scene in English & auto-advance
   useEffect(() => {
     if (phase !== 'anime') return
-    if (sceneIdx === 0) {
-      voiceEngine.playClip('/audio/buddy/buddy-real-intro.mp3')
-    } else if (sceneIdx === 5) {
-      voiceEngine.playClip('/audio/buddy/kya-baat-hai.mp3')
-    }
+    voiceEngine.speak(`${scene.title}. ${scene.dialogue}`)
 
     const timer = setTimeout(() => {
       if (sceneIdx < ANIME_SCENES.length - 1) {
@@ -151,7 +147,7 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
     return () => {
       clearTimeout(timer)
     }
-  }, [phase, sceneIdx, scene.durationMs])
+  }, [phase, sceneIdx, scene.title, scene.dialogue, scene.durationMs])
 
   useEffect(() => {
     return () => voiceEngine.stop()
@@ -185,7 +181,6 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
       window.location.href = `${ssoEndpoint}?app=TREE&redirect=${redirect}`
       return
     }
-    // Local / Instant HackLab SSO route fallback when VITE_HACKLAB_AUTH_URL is not set
     voiceEngine.stop()
     onComplete(initialName && initialName !== 'Explorer' ? initialName : 'HackLab Builder')
   }
@@ -195,7 +190,7 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
     setAuthError(null)
     if (!email.trim() || !password.trim()) {
       soundEngine.wrong()
-      setAuthError('Email aur password dono daalo bro!')
+      setAuthError('Please enter both your email and password.')
       return
     }
 
@@ -218,7 +213,6 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
         return
       }
 
-      // Local / HackLab session fallback
       const derivedName = email.trim().split('@')[0] || 'Explorer'
       soundEngine.unlock()
       voiceEngine.stop()
@@ -249,10 +243,10 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
             <Sparkles className="w-3.5 h-3.5" /> TREE — The Living World
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#f5e1a4] mb-2">
-            Buddy Ki Kahani
+            Grow Your Skills. Build Your Future.
           </h1>
           <p className="text-xs sm:text-sm text-emerald-100/80 mb-6">
-            1 minute ka anime adventure — sound on karke dekhna bro!
+            Begin with Buddy’s 1-minute origin story, then step into the 100-level Living Tree.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
@@ -262,13 +256,13 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
               }}
               className="game-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-b from-[#e5b85b] to-[#c48d28] text-[#1b1404] font-display font-bold text-base px-8 py-3.5 shadow-[0_5px_0_#8a5e14] cursor-pointer"
             >
-              Start Story <ArrowRight className="w-4 h-4" />
+              Start Adventure <ArrowRight className="w-4 h-4" />
             </button>
             <button
               onClick={handleSkipToLogin}
               className="rounded-2xl bg-emerald-950/90 border border-emerald-700/60 px-5 py-3.5 text-xs font-bold text-emerald-200 hover:border-amber-400/50 cursor-pointer"
             >
-              Direct Login
+              Sign In
             </button>
           </div>
         </motion.div>
@@ -296,14 +290,13 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
             <img src="/assets/hacklab-logo.png" alt="HackLab" className="h-6 object-contain mb-3" />
             <BuddyCharacter mood="happy" size="md" className="mb-2" />
             <h2 className="font-display text-2xl font-bold text-[#f5e1a4]">
-              TREE Mein Entry Lo!
+              Enter TREE
             </h2>
             <p className="text-xs text-[#a7cbb6] mt-1">
-              Apna progress save karne ke liye HackLab se login karo.
+              Sign in with your HackLab account to save your XP, badges, and Living Tree growth.
             </p>
           </div>
 
-          {/* Toggle SSO vs Email */}
           <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#05140d] p-1 border border-[#244432]">
             <button
               type="button"
@@ -344,10 +337,10 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
                 className="game-btn w-full flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-b from-[#e5b85b] to-[#c48d28] text-[#1b1404] font-display font-bold text-sm py-3.5 shadow-[0_4px_0_#8a5e14] cursor-pointer"
               >
                 <ShieldCheck className="w-5 h-5" />
-                Login with HackLab (SSO)
+                Continue with HackLab (SSO)
               </button>
               <p className="text-[11px] text-center text-[#8bb39d]">
-                One-click HackLab SSO route se tera XP, Tree stage aur badges sync rahenge.
+                Seamlessly syncs your HackLab identity, XP, and achievements.
               </p>
             </div>
           ) : (
@@ -387,7 +380,7 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
                 className="game-btn w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#e5b85b] to-[#c48d28] text-[#1b1404] font-display font-bold text-sm py-3.5 shadow-[0_4px_0_#8a5e14] cursor-pointer disabled:opacity-60"
               >
                 <KeyRound className="w-4 h-4" />
-                {loading ? 'Logging in...' : 'Login & Enter TREE'}
+                {loading ? 'Signing in...' : 'Sign In & Enter TREE'}
               </button>
             </form>
           )}
@@ -398,10 +391,9 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#030914] text-[#f5f0e1] overflow-hidden select-none">
-      {/* Dynamic Anime Scene Backdrop */}
       <div className="absolute inset-0 transition-all duration-1000" style={{ background: scene.bg }} />
 
-      {/* Anime Letterbox Cinematic Bars */}
+      {/* Letterbox Header */}
       <div className="relative z-20 w-full bg-black/85 px-4 sm:px-8 py-3 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2.5">
           <img src="/assets/hacklab-logo.png" alt="HackLab" className="h-5 object-contain opacity-90" />
@@ -418,7 +410,7 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
         </button>
       </div>
 
-      {/* Anime Speed-Lines / Rain / Ember FX */}
+      {/* Atmospheric FX */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {(scene.effect === 'storm' || scene.effect === 'rain') &&
           Array.from({ length: 14 }).map((_, i) => (
@@ -443,7 +435,7 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
           ))}
       </div>
 
-      {/* Center Anime Stage */}
+      {/* Center Story Stage */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center max-w-2xl w-full">
         <AnimatePresence mode="wait">
           <motion.div
@@ -479,14 +471,14 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
                 onClick={() => voiceEngine.speak(`${scene.title}. ${scene.dialogue}`)}
                 className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200 cursor-pointer"
               >
-                <Volume2 className="w-3.5 h-3.5" /> Phir se suno
+                <Volume2 className="w-3.5 h-3.5" /> Replay Voice
               </button>
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Bottom Anime Letterbox Progress + Next */}
+      {/* Letterbox Footer */}
       <div className="relative z-20 w-full bg-black/85 px-4 sm:px-8 py-3.5 border-t border-white/10 flex items-center justify-between gap-4">
         <div className="flex-1 flex items-center gap-1.5 max-w-md">
           {ANIME_SCENES.map((s, idx) => (
@@ -510,7 +502,7 @@ export function AnimeIntroAndLogin({ initialName, onComplete }: AnimeIntroAndLog
           onClick={handleNextScene}
           className="game-btn inline-flex items-center gap-2 rounded-xl bg-amber-400 text-[#1b1404] font-display font-bold text-xs sm:text-sm px-5 py-2.5 cursor-pointer"
         >
-          {sceneIdx < ANIME_SCENES.length - 1 ? 'Aage' : 'Login Karo'}
+          {sceneIdx < ANIME_SCENES.length - 1 ? 'Next' : 'Continue to Sign In'}
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

@@ -51,6 +51,12 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
   const [buddyLine, setBuddyLine] = useState<string>(level.storyIntro[0]?.text ?? '')
 
   useEffect(() => {
+    if (buddyLine) {
+      voiceEngine.speak(buddyLine)
+    }
+  }, [buddyLine])
+
+  useEffect(() => {
     return () => voiceEngine.stop()
   }, [])
 
@@ -78,7 +84,7 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
       } else {
         setStage('activity')
         setBuddyMood('thinking')
-        setBuddyLine('Chalo ab yeh chhoti si activity try karo — main yahin hoon!')
+        setBuddyLine('Give this activity a try—I am right here with you!')
       }
     }
   }
@@ -97,7 +103,6 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
     setBuddyMood('celebrating')
     setBuddyLine(level.celebrationText)
     soundEngine.complete()
-    voiceEngine.playClip('/audio/buddy/kya-baat-hai.mp3', level.celebrationText)
     try {
       void confetti({
         particleCount: 80,
@@ -182,14 +187,14 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
                   onClick={() => voiceEngine.speak(buddyLine)}
                   className="mt-3 inline-flex items-center gap-1.5 text-xs text-amber-300/90 hover:text-amber-200 cursor-pointer"
                 >
-                  <Volume2 className="w-3.5 h-3.5" /> Phir se suno
+                  <Volume2 className="w-3.5 h-3.5" /> Replay Voice
                 </button>
               </div>
               <button
                 onClick={advanceStory}
                 className="game-btn mt-6 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 text-[#1b1404] font-display font-bold px-7 py-3.5 shadow-[0_5px_0_#b45309] cursor-pointer"
               >
-                {storyIdx < level.storyIntro.length - 1 ? 'Aage' : level.demo ? 'Demo Dekho' : 'Activity Shuru Karo'}
+                {storyIdx < level.storyIntro.length - 1 ? 'Next' : level.demo ? 'Try Interactive Demo' : 'Start Activity'}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </motion.div>
@@ -239,7 +244,7 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
                 onComplete={() => {
                   setStage('challenge')
                   setBuddyMood('teaching')
-                  setBuddyLine('Kya baat hai! Ab Level Challenge ki baari — dikha de apna jalwa!')
+                  setBuddyLine('Awesome! Now for the Level Challenge—show what you have learned!')
                 }}
               />
             </motion.div>
@@ -318,7 +323,7 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
                   }}
                   className="game-btn rounded-2xl bg-emerald-900 border border-emerald-600/60 text-emerald-100 font-display font-bold px-5 py-3 cursor-pointer"
                 >
-                  Tree Pe Wapas
+                  Back to Tree
                 </button>
                 {onNextLevel && (
                   <button
@@ -328,7 +333,7 @@ export function LevelPlayer({ level, onExit, onNextLevel }: LevelPlayerProps) {
                     }}
                     className="game-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 text-[#1b1404] font-display font-bold px-6 py-3 shadow-[0_4px_0_#b45309] cursor-pointer"
                   >
-                    Agla Level <ArrowRight className="w-4 h-4" />
+                    Next Level <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -349,7 +354,7 @@ function BuddyDialogueStrip({ mood, text }: { mood: BuddyMood; text: string }) {
       </div>
       <button
         onClick={() => voiceEngine.speak(text)}
-        title="Phir se suno"
+        title="Replay Voice"
         className="shrink-0 p-2 rounded-xl bg-emerald-950 border border-emerald-700/60 text-amber-300 hover:border-amber-400 cursor-pointer"
       >
         <Volume2 className="w-4 h-4" />
