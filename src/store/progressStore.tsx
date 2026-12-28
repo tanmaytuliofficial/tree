@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { WEB_FOUNDATIONS_NODES, type TreeNodeState } from '@/data/treeData'
+import { useAuth } from '@/context/AuthContext'
+import { supabase } from '@/lib/supabase'
 
 export type PlayerRank = 'Seed' | 'Sprout' | 'Sapling' | 'Tree' | 'Guardian'
 
@@ -9,7 +11,7 @@ interface ProgressState {
   streakFreezes: number
   lastActiveDate: string | null
   dailyQuestDoneDate: string | null
-  completedNodes: Record<string, number> // nodeId -> stars (1..3)
+  completedNodes: Record<string, number>
   muted: boolean
   recentlyUnlockedNodeId: string | null
 }
@@ -57,6 +59,7 @@ interface ProgressContextValue {
   progress: ProgressState
   rank: PlayerRank
   currentNodeId: string
+  syncing: boolean
   getNodeState: (nodeId: string) => { state: TreeNodeState; stars: number }
   completeLesson: (params: { nodeId: string; stars: number; xpEarned: number }) => {
     awardedXp: number
@@ -69,7 +72,9 @@ interface ProgressContextValue {
 const ProgressContext = createContext<ProgressContextValue | null>(null)
 
 export function ProgressProvider({ children }: { children: React.ReactNode }) {
+  const { user, displayName } = useAuth()
   const [progress, setProgress] = useState<ProgressState>(loadProgress)
+  const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
     try {
@@ -78,6 +83,63 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [progress])
+
+  // Load & merge Supabase RLS progress when authenticated
+  useEffect(() => {
+    if (!user || !supabase) return
+    let active = true
+    setSyncing(true)
+
+    async function syncFromCloud() {
+      if (!supabase || !user) return
+      try {
+        const [profileRes, lessonsRes] = await Promise.all([
+          supabase.from('tree_profiles').select('*').eq('user_id', user.id).maybeSingle(),
+          supabase.from('tree_lesson_progress').select('node_id, stars').eq('user_id', user.id),
+        ])
+
+        if (!active) return
+
+        const cloudCompleted: Record<string, number> = {}
+        if (lessonsRes.data) {
+          for (const row of lessonsRes.data as { node_id: string; stars: number }[]) {
+            cloudCompleted[row.node_id] = Math.max(cloudCompleted[row.node_id] ?? 0, row.stars)
+          }
+        }
+
+        const cloudProfile = profileRes.data as {
+          xp: number
+          streak_days: number
+          streak_freezes: number
+          last_active_date: string | null
+          daily_quest_done_date: string | null
+        } | null
+
+        setProgress((prev) => {
+          const mergedNodes = { ...prev.completedNodes }
+          for (const [k, v] of Object.entries(cloudCompleted)) {
+            mergedNodes[k] = Math.max(mergedNodes[k] ?? 0, v)
+          }
+          return {
+            ...prev,
+            xp: Math.max(prev.xp, cloudProfile?.xp ?? 0),
+            streakDays: Math.max(prev.streakDays, cloudProfile?.streak_days ?? 0),
+            streakFreezes: cloudProfile?.streak_freezes ?? prev.streakFreezes,
+            lastActiveDate: cloudProfile?.last_active_date ?? prev.lastActiveDate,
+            dailyQuestDoneDate: cloudProfile?.daily_quest_done_date ?? prev.dailyQuestDoneDate,
+            completedNodes: mergedNodes,
+          }
+        })
+      } finally {
+        if (active) setSyncing(false)
+      }
+    }
+
+    void syncFromCloud()
+    return () => {
+      active = false
+    }
+  }, [user])
 
   const bottomUp = [...WEB_FOUNDATIONS_NODES].reverse()
 
@@ -103,37 +165,55 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     ({ nodeId, stars, xpEarned }: { nodeId: string; stars: number; xpEarned: number }) => {
       const today = getLocalDateKey()
       const alreadyDone = Boolean(progress.completedNodes[nodeId])
-      const awardedXp = alreadyDone ? 0 : xpEarned // Replaying a finished lesson gives no XP
+      const awardedXp = alreadyDone ? 0 : xpEarned
 
       const idx = bottomUp.findIndex((n) => n.id === nodeId)
       const nextNodeId = idx >= 0 && idx + 1 < bottomUp.length ? bottomUp[idx + 1].id : null
 
-      setProgress((prev) => {
-        const prevStars = prev.completedNodes[nodeId] ?? 0
-        const nextCompleted = {
-          ...prev.completedNodes,
-          [nodeId]: Math.max(prevStars, stars),
-        }
+      const nextXp = progress.xp + awardedXp
+      const nextStreak =
+        progress.lastActiveDate === today ? Math.max(1, progress.streakDays) : progress.streakDays + 1
+      const nextStars = Math.max(progress.completedNodes[nodeId] ?? 0, stars)
 
-        const streakDays =
-          prev.lastActiveDate === today
-            ? Math.max(1, prev.streakDays)
-            : prev.streakDays + 1
+      setProgress((prev) => ({
+        ...prev,
+        xp: prev.xp + awardedXp,
+        streakDays: nextStreak,
+        lastActiveDate: today,
+        dailyQuestDoneDate: today,
+        completedNodes: { ...prev.completedNodes, [nodeId]: nextStars },
+        recentlyUnlockedNodeId: !alreadyDone ? nextNodeId : null,
+      }))
 
-        return {
-          ...prev,
-          xp: prev.xp + awardedXp,
-          streakDays,
-          lastActiveDate: today,
-          dailyQuestDoneDate: today,
-          completedNodes: nextCompleted,
-          recentlyUnlockedNodeId: !alreadyDone ? nextNodeId : null,
-        }
-      })
+      // Persist to Supabase RLS tables if signed in
+      if (user && supabase) {
+        void supabase.from('tree_profiles').upsert(
+          {
+            user_id: user.id,
+            display_name: displayName,
+            xp: nextXp,
+            streak_days: nextStreak,
+            streak_freezes: progress.streakFreezes,
+            last_active_date: today,
+            daily_quest_done_date: today,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id' }
+        )
+        void supabase.from('tree_lesson_progress').upsert(
+          {
+            user_id: user.id,
+            node_id: nodeId,
+            stars: nextStars,
+            completed_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,node_id' }
+        )
+      }
 
       return { awardedXp, nextNodeId }
     },
-    [progress.completedNodes, bottomUp]
+    [progress, bottomUp, user, displayName]
   )
 
   const toggleMute = useCallback(() => {
@@ -150,6 +230,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         progress,
         rank: getRankFromXp(progress.xp),
         currentNodeId,
+        syncing,
         getNodeState,
         completeLesson,
         toggleMute,

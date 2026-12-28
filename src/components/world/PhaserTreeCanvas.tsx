@@ -105,6 +105,8 @@ class TreeWorldScene extends Phaser.Scene {
       this.missingAssets.add(file.key)
     })
 
+    this.load.image('tree-world', '/world/tree-world.webp')
+
     for (const asset of REQUIRED_WORLD_ASSETS) {
       if (asset.key === 'buddy-sheet') {
         this.load.spritesheet(asset.key, asset.path, { frameWidth: 128, frameHeight: 128 })
@@ -120,8 +122,10 @@ class TreeWorldScene extends Phaser.Scene {
     const cam = this.cameras.main
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
 
-    // 1. Parallax Backdrop Placeholder or Painted WebP
-    if (!this.missingAssets.has('bg-forest-far') && this.textures.exists('bg-forest-far')) {
+    // 1. Hand-painted 9:16 Living Tree World Backdrop (or fallback placeholder)
+    if (!this.missingAssets.has('tree-world') && this.textures.exists('tree-world')) {
+      this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, 'tree-world').setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT)
+    } else if (!this.missingAssets.has('bg-forest-far') && this.textures.exists('bg-forest-far')) {
       this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, 'bg-forest-far').setScrollFactor(0.4)
     } else {
       const bg = this.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, WORLD_WIDTH, WORLD_HEIGHT, 0x0e1511)
@@ -129,31 +133,28 @@ class TreeWorldScene extends Phaser.Scene {
       this.addPlaceholderLabel(WORLD_WIDTH / 2, 1980, '[PLACEHOLDER: bg-forest-far.webp · 1280x2200]')
     }
 
-    // 2. Vertical Zone Scenery Bands (clearly marked zone dividers)
+    // 2. Subtle Vertical Zone Labels (transparent over painted tree)
     const zones = [
-      { y: 0, h: 430, color: 0x13261d, label: 'CROWN · Git & Deploy' },
-      { y: 430, h: 470, color: 0x102018, label: 'HIGH BOUGHS · JavaScript' },
-      { y: 900, h: 520, color: 0x0e1a14, label: 'MID-TRUNK · CSS & Project 1' },
-      { y: 1420, h: 700, color: 0x0b120e, label: 'ROOTS · HTML Foundations' },
+      { y: 0, label: 'CROWN · Git & Deploy' },
+      { y: 430, label: 'HIGH BOUGHS · JavaScript' },
+      { y: 900, label: 'MID-TRUNK · CSS & Project 1' },
+      { y: 1420, label: 'ROOTS · HTML Foundations' },
     ]
     zones.forEach((z) => {
-      this.add.rectangle(WORLD_WIDTH / 2, z.y + z.h / 2, WORLD_WIDTH, z.h, z.color, 0.65)
       this.add
         .text(28, z.y + 22, z.label, {
           fontFamily: 'JetBrains Mono, monospace',
           fontSize: '12px',
-          color: '#93A097',
+          color: '#E8EDE9',
+          backgroundColor: '#0B0D0C99',
+          padding: { x: 8, y: 4 },
         })
         .setOrigin(0, 0)
     })
 
-    // 3. Trunk Placeholder or Painted WebP
+    // 3. Optional separate trunk overlay if provided
     if (!this.missingAssets.has('tree-trunk') && this.textures.exists('tree-trunk')) {
       this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, 'tree-trunk')
-    } else {
-      const trunkBox = this.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, 340, WORLD_HEIGHT - 120, 0x171c19, 0.85)
-      trunkBox.setStrokeStyle(2, 0x232a26)
-      this.addPlaceholderLabel(WORLD_WIDTH / 2, 1080, '[PLACEHOLDER: tree-trunk.webp · 900x2200]')
     }
 
     // 4. Drifting Ambient Leaf Motes (Phaser particles)

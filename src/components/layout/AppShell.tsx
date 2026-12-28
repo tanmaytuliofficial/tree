@@ -2,6 +2,7 @@ import React from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { GitBranch, Code2, Trophy, User, Sun, Moon, Flame, Volume2, VolumeX } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
+import { useAuth } from '@/context/AuthContext'
 import { useProgress } from '@/store/progressStore'
 
 const NAV_ITEMS = [
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme()
+  const { displayName } = useAuth()
   const { progress, rank, toggleMute } = useProgress()
 
   return (
@@ -116,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               className="rounded-[8px] px-3 py-1.5 text-xs font-medium hover:opacity-90"
             >
-              Sign in
+              {displayName !== 'Guest' ? displayName : 'Sign in'}
             </Link>
           </div>
         </div>
