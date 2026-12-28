@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Award, Check, Copy, ExternalLink, GitBranch } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { REAL_BADGES, useProgress } from '@/store/progressStore'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { BuddyNote } from '@/components/ui/BuddyNote'
 
 export function ProfilePage() {
+  const navigate = useNavigate()
   const { displayName } = useAuth()
   const { progress, rank } = useProgress()
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -54,14 +55,12 @@ export function ProfilePage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/">
-            <Button variant="secondary" size="sm">
-              <GitBranch className="w-3.5 h-3.5" /> Tree World
-            </Button>
-          </Link>
-          <Link to="/arena">
-            <Button size="sm">New Sprint</Button>
-          </Link>
+          <Button variant="secondary" size="sm" onClick={() => navigate('/')}>
+            <GitBranch className="w-3.5 h-3.5" /> Tree World
+          </Button>
+          <Button size="sm" onClick={() => navigate('/arena')}>
+            New Sprint
+          </Button>
         </div>
       </Card>
 

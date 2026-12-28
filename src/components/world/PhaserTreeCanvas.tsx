@@ -107,14 +107,10 @@ class TreeWorldScene extends Phaser.Scene {
 
     this.load.image('tree-world', '/world/tree-world.webp')
 
+    // Optional layered art assets in REQUIRED_WORLD_ASSETS are only loaded when populated;
+    // mark them missing by default so Phaser renders clean fallbacks with zero 404 console noise.
     for (const asset of REQUIRED_WORLD_ASSETS) {
-      if (asset.key === 'buddy-sheet') {
-        this.load.spritesheet(asset.key, asset.path, { frameWidth: 128, frameHeight: 128 })
-      } else if (asset.key === 'node-sheet') {
-        this.load.spritesheet(asset.key, asset.path, { frameWidth: 96, frameHeight: 96 })
-      } else {
-        this.load.image(asset.key, asset.path)
-      }
+      this.missingAssets.add(asset.key)
     }
   }
 

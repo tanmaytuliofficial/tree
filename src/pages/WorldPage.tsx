@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Compass, FileImage } from 'lucide-react'
 import { WEB_FOUNDATIONS_NODES } from '@/data/treeData'
 import { REQUIRED_WORLD_ASSETS } from '@/data/worldAssets'
@@ -32,6 +32,7 @@ export function WorldPage() {
 
   return (
     <div className="space-y-3">
+      <h1 className="sr-only">TREE — The Living Skill World</h1>
       <div
         style={{
           border: '1px solid var(--border)',
@@ -65,11 +66,13 @@ export function WorldPage() {
             </Button>
           </div>
 
-          <Link to={`/level/${currentNode.id}`} className="pointer-events-auto ml-auto">
-            <Button size="sm">
-              Open {currentNode.code}: {currentNode.title} <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </Link>
+          <Button
+            size="sm"
+            className="pointer-events-auto ml-auto"
+            onClick={() => navigate(`/level/${currentNode.id}`)}
+          >
+            Open {currentNode.code}: {currentNode.title} <ArrowRight className="w-3.5 h-3.5" />
+          </Button>
         </div>
       </div>
 

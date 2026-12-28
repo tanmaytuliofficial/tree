@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import {
   ArrowDown,
@@ -168,11 +168,9 @@ export function LessonPage() {
     return (
       <div className="max-w-2xl mx-auto py-4 space-y-6">
         <div className="flex items-center justify-between gap-2">
-          <Link to="/">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="w-4 h-4" /> Back to Tree
-            </Button>
-          </Link>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
+            <ArrowLeft className="w-4 h-4" /> Back to Tree
+          </Button>
           <Badge tone="accent">Lesson {lesson.code} · Concept</Badge>
         </div>
 
