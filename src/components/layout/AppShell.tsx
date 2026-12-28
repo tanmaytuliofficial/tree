@@ -1,21 +1,11 @@
 import React from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  GitBranch,
-  Code2,
-  Trophy,
-  User,
-  Sun,
-  Moon,
-  Flame,
-} from 'lucide-react'
+import { GitBranch, Code2, Trophy, User, Sun, Moon, Flame } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/track', label: 'Skill Tree', icon: GitBranch },
-  { to: '/lesson', label: 'Workspace', icon: Code2 },
+  { to: '/', label: 'Tree World', icon: GitBranch },
+  { to: '/level', label: 'Level 01', icon: Code2 },
   { to: '/arena', label: 'Arena', icon: Trophy },
   { to: '/profile', label: 'Profile', icon: User },
 ]
@@ -25,7 +15,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }} className="min-h-screen flex flex-col">
-      {/* Top Bar */}
       <header
         style={{
           backgroundColor: 'var(--surface)',
@@ -33,8 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }}
         className="sticky top-0 z-30"
       >
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          {/* Brand */}
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
             <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight text-base">
               <span
@@ -52,7 +40,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            {/* Desktop Navigation */}
             <nav aria-label="Primary" className="hidden md:flex items-center gap-1 ml-2">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon
@@ -76,7 +63,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          {/* Right Controls */}
           <div className="flex items-center gap-2 shrink-0">
             <div
               style={{
@@ -124,7 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav
           aria-label="Mobile"
           style={{ borderTop: '1px solid var(--border)' }}
-          className="md:hidden flex items-center justify-around px-2 py-1.5 overflow-x-auto"
+          className="md:hidden flex items-center justify-around px-2 py-1.5"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
@@ -146,8 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:py-8">{children}</main>
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6">{children}</main>
     </div>
   )
 }

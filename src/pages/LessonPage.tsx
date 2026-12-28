@@ -1,11 +1,51 @@
 import { useState } from 'react'
-import { CheckCircle2, ChevronDown, Code2, FileText, Play, Terminal } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Code2,
+  FileText,
+  Play,
+  Terminal,
+} from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
-import { BuddyNote } from '@/components/ui/BuddyNote'
+import { InlineCode } from '@/components/ui/InlineCode'
+import { BuddyCharacter, type BuddyMood } from '@/components/BuddyCharacter'
 
+type Stage = 'teach' | 'workspace'
 type MobileTab = 'instructions' | 'code' | 'output'
+
+interface TeachCard {
+  mood: BuddyMood
+  title: string
+  body: string
+  example: string
+}
+
+const TEACH_CARDS: TeachCard[] = [
+  {
+    mood: 'happy',
+    title: 'Every webpage starts with a skeleton',
+    body: 'Instead of wrapping everything in plain `<div>` boxes, HTML gives us semantic landmarks like `<header>`, `<main>`, and `<footer>` so browsers and screen readers know what each section is.',
+    example: `<header>\n  <h1>HackLab Portfolio</h1>\n</header>`,
+  },
+  {
+    mood: 'teaching',
+    title: 'One primary heading per page',
+    body: 'Use a single `<h1>` for the page title inside `<header>`, and place your main content inside `<main>` using `<p>` or `<section>` tags.',
+    example: `<main>\n  <p>Building real projects on TREE.</p>\n</main>`,
+  },
+  {
+    mood: 'thinking',
+    title: 'Close the page with a footer',
+    body: 'A `<footer>` sits below `<main>` and holds links like your GitHub profile or contact info. Ready to try it in the workspace?',
+    example: `<footer>\n  <a href="https://github.com">GitHub</a>\n</footer>`,
+  },
+]
 
 const STARTER_HTML = `<!doctype html>
 <html lang="en">
@@ -20,8 +60,82 @@ const STARTER_HTML = `<!doctype html>
 </html>`
 
 export function LessonPage() {
+  const [stage, setStage] = useState<Stage>('teach')
+  const [cardIdx, setCardIdx] = useState(0)
   const [mobileTab, setMobileTab] = useState<MobileTab>('instructions')
   const [showHint, setShowHint] = useState(false)
+
+  const card = TEACH_CARDS[cardIdx]
+
+  if (stage === 'teach') {
+    return (
+      <div className="max-w-2xl mx-auto py-4 space-y-6">
+        <div className="flex items-center justify-between gap-2">
+          <Link to="/">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="w-4 h-4" /> Back to Tree
+            </Button>
+          </Link>
+          <Badge tone="accent">Lesson 01 · Buddy Teaches</Badge>
+        </div>
+
+        <Card className="space-y-6">
+          {/* Large Animated Central Buddy */}
+          <div className="flex flex-col items-center text-center">
+            <BuddyCharacter mood={card.mood} size="lg" />
+            <div className="mt-2 text-xs font-mono" style={{ color: 'var(--muted)' }}>
+              Card {cardIdx + 1} of {TEACH_CARDS.length}
+            </div>
+          </div>
+
+          {/* Speech-bubble Concept Card */}
+          <div
+            style={{
+              backgroundColor: 'var(--surface-elevated)',
+              border: '1px solid var(--border)',
+            }}
+            className="rounded-[10px] p-4 sm:p-5 space-y-3"
+          >
+            <h1 className="text-lg font-semibold">{card.title}</h1>
+            <p style={{ color: 'var(--muted)' }} className="text-sm leading-relaxed">
+              <InlineCode text={card.body} />
+            </p>
+            <pre
+              style={{
+                backgroundColor: 'var(--bg)',
+                border: '1px solid var(--border)',
+              }}
+              className="rounded-[8px] p-3 text-xs sm:text-sm font-mono overflow-x-auto"
+            >
+              <code>{card.example}</code>
+            </pre>
+          </div>
+
+          {/* Navigation */}
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={cardIdx === 0}
+              onClick={() => setCardIdx((i) => Math.max(0, i - 1))}
+            >
+              Previous
+            </Button>
+
+            {cardIdx < TEACH_CARDS.length - 1 ? (
+              <Button size="sm" onClick={() => setCardIdx((i) => i + 1)}>
+                Next <ArrowRight className="w-4 h-4" />
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => setStage('workspace')}>
+                Go to Code Workspace <ArrowRight className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -31,7 +145,7 @@ export function LessonPage() {
           <div className="flex items-center gap-2">
             <Badge tone="accent">Lesson 01</Badge>
             <span style={{ color: 'var(--muted)' }} className="text-xs font-mono">
-              Web Foundations · Phase 1 Static Preview
+              Web Foundations · Phase 1 Static Workspace
             </span>
           </div>
           <h1 className="text-xl font-semibold tracking-tight mt-1">
@@ -39,7 +153,9 @@ export function LessonPage() {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone="neutral">Step 1 of 3</Badge>
+          <Button variant="secondary" size="sm" onClick={() => setStage('teach')}>
+            <ArrowLeft className="w-3.5 h-3.5" /> Buddy&apos;s Lesson
+          </Button>
           <Button size="sm" disabled title="Automated checks activate in Phase 2">
             <Play className="w-3.5 h-3.5" /> Run Checks
           </Button>
@@ -86,7 +202,6 @@ export function LessonPage() {
 
       {/* Desktop: Instructions Left, Editor Right, Output & Tests Below */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left: Instructions */}
         <Card
           className={`lg:col-span-5 space-y-4 ${
             mobileTab === 'instructions' ? 'block' : 'hidden lg:block'
@@ -97,14 +212,7 @@ export function LessonPage() {
               Objective
             </div>
             <p className="text-sm font-medium">
-              Structure a page using semantic landmarks (`header`, `main`, `footer`) and one primary `h1` heading.
-            </p>
-          </div>
-
-          <div style={{ borderTop: '1px solid var(--border)' }} className="pt-4 space-y-2 text-sm">
-            <h2 className="font-semibold">Why semantic tags matter</h2>
-            <p style={{ color: 'var(--muted)' }}>
-              A browser can render text inside plain `div` tags, but screen readers, search engines, and teammates rely on semantic landmarks like `header`, `main`, and `footer` to understand what each part of the page does.
+              <InlineCode text="Structure a page using `<header>`, `<main>`, `<footer>`, and one `<h1>`." />
             </p>
           </div>
 
@@ -115,33 +223,42 @@ export function LessonPage() {
             }}
             className="rounded-[8px] p-3 text-xs space-y-1"
           >
-            <div className="font-semibold">Task</div>
+            <div className="font-semibold">Challenge</div>
             <p style={{ color: 'var(--muted)' }}>
-              Add a `footer` element after `main` containing a link to your GitHub profile.
+              <InlineCode text="Add a `<footer>` element after `</main>` containing an `<a>` link to GitHub." />
             </p>
           </div>
 
-          <div>
+          {/* Buddy beside the workspace giving hints */}
+          <div className="pt-1">
             <button
               onClick={() => setShowHint((h) => !h)}
               style={{ color: 'var(--muted)' }}
               className="inline-flex items-center gap-1 text-xs font-medium hover:underline cursor-pointer"
             >
               <ChevronDown className="w-3.5 h-3.5" />
-              {showHint ? 'Hide Hint (1/3)' : 'Show Hint (1/3)'}
+              {showHint ? 'Hide Buddy Hint (1/3)' : 'Ask Buddy for a Hint (1/3)'}
             </button>
             {showHint && (
-              <div className="mt-2">
-                <BuddyNote
-                  label="Buddy · Hint 1"
-                  message="Place <footer><a href='https://github.com'>GitHub</a></footer> directly below </main>."
-                />
+              <div
+                style={{
+                  backgroundColor: 'var(--surface-elevated)',
+                  border: '1px solid var(--border)',
+                }}
+                className="mt-2 flex items-start gap-3 rounded-[10px] p-3"
+              >
+                <BuddyCharacter mood="thinking" size="sm" className="shrink-0" />
+                <div className="text-xs space-y-1">
+                  <div className="font-semibold">Buddy · Hint 1</div>
+                  <p style={{ color: 'var(--muted)' }}>
+                    <InlineCode text="Place `<footer><a href='https://github.com'>GitHub</a></footer>` directly below `</main>`." />
+                  </p>
+                </div>
               </div>
             )}
           </div>
         </Card>
 
-        {/* Right: Code Editor Panel (Static in Phase 1; Lazy Monaco in Phase 2) */}
         <div
           className={`lg:col-span-7 flex flex-col gap-4 ${
             mobileTab === 'code' || mobileTab === 'output' ? 'block' : 'hidden lg:flex'
@@ -160,40 +277,41 @@ export function LessonPage() {
               className="px-4 py-2.5 flex items-center justify-between text-xs font-mono"
             >
               <span>index.html</span>
-              <span style={{ color: 'var(--muted)' }}>Editor activates in Phase 2</span>
+              <span style={{ color: 'var(--muted)' }}>Monaco activates in Phase 2</span>
             </div>
             <pre className="p-4 text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed">
               <code>{STARTER_HTML}</code>
             </pre>
           </Card>
 
-          {/* Below: Output & Test Results */}
           <Card
             className={`${
               mobileTab === 'output' ? 'block' : 'hidden lg:block'
             }`}
           >
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold">Output & Automated Checks</h2>
+              <h2 className="text-sm font-semibold">Live Preview & Automated Checks</h2>
               <Badge tone="neutral">Ready</Badge>
             </div>
             <div className="space-y-2 text-xs">
               {[
-                'Page contains a single <h1> heading',
-                'Page includes <header> and <main> landmarks',
-                'Page includes a <footer> with an anchor link',
+                { text: 'Page contains a single `<h1>` heading' },
+                { text: 'Page includes `<header>` and `<main>` landmarks' },
+                { text: 'Page includes a `<footer>` with an `<a>` link' },
               ].map((check) => (
                 <div
-                  key={check}
+                  key={check.text}
                   style={{
                     backgroundColor: 'var(--surface-elevated)',
                     border: '1px solid var(--border)',
                     color: 'var(--muted)',
                   }}
-                  className="flex items-center gap-2 rounded-[8px] px-3 py-2 font-mono"
+                  className="flex items-center gap-2 rounded-[8px] px-3 py-2"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{check}</span>
+                  <span>
+                    <InlineCode text={check.text} />
+                  </span>
                 </div>
               ))}
             </div>

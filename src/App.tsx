@@ -1,8 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { AppShell } from '@/components/layout/AppShell'
-import { DashboardPage } from '@/pages/DashboardPage'
-import { TrackPage } from '@/pages/TrackPage'
+import { WorldPage } from '@/pages/WorldPage'
 import { LessonPage } from '@/pages/LessonPage'
 import { ArenaPage, ProfilePage, LoginPage } from '@/pages/PlaceholderPages'
 
@@ -12,8 +11,8 @@ export function App() {
       <BrowserRouter>
         <AppShell>
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/track" element={<TrackPage />} />
+            <Route path="/" element={<WorldPage />} />
+            <Route path="/level" element={<LessonPage />} />
             <Route path="/lesson" element={<LessonPage />} />
             <Route path="/arena" element={<ArenaPage />} />
             <Route path="/profile" element={<ProfilePage />} />
