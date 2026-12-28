@@ -91,15 +91,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithHackLabSso = useCallback(() => {
     setError(null)
-    const authUrl = import.meta.env.VITE_HACKLAB_AUTH_URL as string | undefined
-    if (authUrl) {
-      const clean = authUrl.replace(/\/+$/, '')
-      const ssoEndpoint = clean.endsWith('/sso') ? clean : `${clean}/sso`
-      const redirect = encodeURIComponent(window.location.origin)
-      window.location.href = `${ssoEndpoint}?app=TREE&redirect=${redirect}`
-      return
-    }
-    setError('VITE_HACKLAB_AUTH_URL is not configured in this environment.')
+    const authUrl = (import.meta.env.VITE_HACKLAB_AUTH_URL as string | undefined) || 'https://hacklab.scalyth.tech'
+    const clean = authUrl.replace(/\/+$/, '')
+    const ssoEndpoint = clean.endsWith('/sso') ? clean : `${clean}/sso`
+    const callback = `${window.location.origin}/auth/callback`
+    window.location.href = `${ssoEndpoint}?redirect=${encodeURIComponent(callback)}&app=TREE`
   }, [])
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
@@ -168,6 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const displayName =
     (user?.user_metadata?.full_name as string | undefined) ||
+    (user?.user_metadata?.name as string | undefined) ||
     user?.email?.split('@')[0] ||
     localName ||
     'Guest'

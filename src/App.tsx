@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { WorldPage } from '@/pages/WorldPage'
 import { LessonPage } from '@/pages/LessonPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { AuthCallbackPage } from '@/pages/AuthCallbackPage'
 import { ArenaPage } from '@/pages/ArenaPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 
@@ -24,6 +25,7 @@ export function App() {
                 <Route path="/arena" element={<ArenaPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/auth/callback" element={<AuthCallbackPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </AppShell>
