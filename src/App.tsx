@@ -18,6 +18,7 @@ export function App() {
               <Routes>
                 <Route path="/" element={<WorldPage />} />
                 <Route path="/level" element={<LessonPage />} />
+                <Route path="/level/:nodeId" element={<LessonPage />} />
                 <Route path="/lesson" element={<LessonPage />} />
                 <Route path="/arena" element={<ArenaPage />} />
                 <Route path="/profile" element={<ProfilePage />} />

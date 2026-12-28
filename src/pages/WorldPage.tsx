@@ -49,7 +49,7 @@ export function WorldPage() {
           <PhaserTreeCanvas
             currentNodeId={currentNodeId}
             completedNodes={progress.completedNodes}
-            onOpenLevel={() => navigate('/level')}
+            onOpenLevel={(nodeId) => navigate(`/level/${nodeId}`)}
             onOpenArena={() => navigate('/arena')}
             recenterSignal={recenterSignal}
           />
@@ -65,7 +65,7 @@ export function WorldPage() {
             </Button>
           </div>
 
-          <Link to="/level" className="pointer-events-auto ml-auto">
+          <Link to={`/level/${currentNode.id}`} className="pointer-events-auto ml-auto">
             <Button size="sm">
               Open {currentNode.code}: {currentNode.title} <ArrowRight className="w-3.5 h-3.5" />
             </Button>

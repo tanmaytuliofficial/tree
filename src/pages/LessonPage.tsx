@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import {
   ArrowDown,
@@ -17,7 +17,7 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react'
-import { LESSON_WF_01 } from '@/data/lessons/wf01'
+import { getLessonById } from '@/data/lessons'
 import type { BiteSizeStep, LessonTestResult } from '@/types/lesson'
 import { useProgress } from '@/store/progressStore'
 import { sfx } from '@/audio/sfx'
@@ -34,8 +34,9 @@ type MobileTab = 'instructions' | 'code' | 'output'
 
 export function LessonPage() {
   const navigate = useNavigate()
-  const { progress, completeLesson } = useProgress()
-  const lesson = LESSON_WF_01
+  const { nodeId } = useParams<{ nodeId?: string }>()
+  const { progress, currentNodeId, completeLesson } = useProgress()
+  const lesson = getLessonById(nodeId ?? currentNodeId)
 
   const [stage, setStage] = useState<Stage>('teach')
   const [slideIdx, setSlideIdx] = useState(0)
@@ -60,6 +61,20 @@ export function LessonPage() {
   useEffect(() => {
     sfx.setMuted(progress.muted)
   }, [progress.muted])
+
+  useEffect(() => {
+    setStage('teach')
+    setSlideIdx(0)
+    setCheckIdx(0)
+    setCode(lesson.starterCode)
+    setHintsUsed(0)
+    setUsedSolution(false)
+    setShowSolutionReasoning(false)
+    setTestResults(null)
+    setBonusPassed(false)
+    setBuddyMood('idle')
+    setBuddyMsg('Complete the task and click Run Checks when ready.')
+  }, [lesson.id, lesson.starterCode])
 
   // XP count-up animation in celebration
   useEffect(() => {
@@ -506,11 +521,7 @@ export function LessonPage() {
             <SandboxedPreview htmlCode={code} />
 
             <div className="space-y-2 text-xs">
-              {(testResults ?? [
-                { id: 't1', label: 'Single primary `<h1>` heading', passed: false, message: 'Click Run Checks to verify.' },
-                { id: 't2', label: '`<header>` and `<main>` landmarks present', passed: false, message: 'Click Run Checks to verify.' },
-                { id: 't3', label: '`<footer>` contains an `<a href="...">` link', passed: false, message: 'Click Run Checks to verify.' },
-              ]).map((check) => (
+              {(testResults ?? lesson.runTests(lesson.starterCode).results.map((r) => ({ ...r, passed: false, message: 'Click Run Checks to verify.' }))).map((check) => (
                 <div
                   key={check.id}
                   style={{
