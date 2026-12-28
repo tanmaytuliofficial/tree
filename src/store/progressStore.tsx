@@ -5,6 +5,33 @@ import { supabase } from '@/lib/supabase'
 
 export type PlayerRank = 'Seed' | 'Sprout' | 'Sapling' | 'Tree' | 'Guardian'
 
+export interface SubmittedSprint {
+  id: string
+  problemTitle: string
+  duration: '6h' | '24h' | '48h'
+  targetUser: string
+  mustHaves: [string, string, string]
+  pitchProblem: string
+  pitchSolution: string
+  repoUrl: string
+  liveUrl: string
+  rubricScores: Record<string, number>
+  submittedAt: string
+}
+
+export interface BadgeDef {
+  id: string
+  title: string
+  description: string
+}
+
+export const REAL_BADGES: BadgeDef[] = [
+  { id: 'first-lesson', title: 'First Lesson Passed', description: 'Pass automated checks on your first lesson.' },
+  { id: 'no-solution-solver', title: 'Independent Builder', description: 'Solve a lesson with 2+ stars without viewing the solution.' },
+  { id: 'first-deploy', title: 'First Deploy', description: 'Complete Lesson 12 or Project 2 Capstone.' },
+  { id: 'first-sprint', title: 'First Sprint Submitted', description: 'Submit a scoped project in the Hackathon Arena.' },
+]
+
 interface ProgressState {
   xp: number
   streakDays: number
@@ -12,6 +39,8 @@ interface ProgressState {
   lastActiveDate: string | null
   dailyQuestDoneDate: string | null
   completedNodes: Record<string, number>
+  badges: string[]
+  submittedSprints: SubmittedSprint[]
   muted: boolean
   recentlyUnlockedNodeId: string | null
 }
@@ -33,6 +62,8 @@ const DEFAULT_PROGRESS: ProgressState = {
   lastActiveDate: null,
   dailyQuestDoneDate: null,
   completedNodes: {},
+  badges: [],
+  submittedSprints: [],
   muted: false,
   recentlyUnlockedNodeId: null,
 }
@@ -41,7 +72,13 @@ function loadProgress(): ProgressState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_PROGRESS
-    return { ...DEFAULT_PROGRESS, ...(JSON.parse(raw) as Partial<ProgressState>) }
+    const parsed = JSON.parse(raw) as Partial<ProgressState>
+    return {
+      ...DEFAULT_PROGRESS,
+      ...parsed,
+      badges: parsed.badges ?? [],
+      submittedSprints: parsed.submittedSprints ?? [],
+    }
   } catch {
     return DEFAULT_PROGRESS
   }
@@ -65,6 +102,7 @@ interface ProgressContextValue {
     awardedXp: number
     nextNodeId: string | null
   }
+  submitSprint: (sprint: Omit<SubmittedSprint, 'id' | 'submittedAt'>) => void
   toggleMute: () => void
   clearUnlockHighlight: () => void
 }
@@ -84,7 +122,6 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     }
   }, [progress])
 
-  // Load & merge Supabase RLS progress when authenticated
   useEffect(() => {
     if (!user || !supabase) return
     let active = true
@@ -97,7 +134,6 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
           supabase.from('tree_profiles').select('*').eq('user_id', user.id).maybeSingle(),
           supabase.from('tree_lesson_progress').select('node_id, stars').eq('user_id', user.id),
         ])
-
         if (!active) return
 
         const cloudCompleted: Record<string, number> = {}
@@ -175,6 +211,11 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         progress.lastActiveDate === today ? Math.max(1, progress.streakDays) : progress.streakDays + 1
       const nextStars = Math.max(progress.completedNodes[nodeId] ?? 0, stars)
 
+      const nextBadges = new Set(progress.badges)
+      nextBadges.add('first-lesson')
+      if (stars >= 2) nextBadges.add('no-solution-solver')
+      if (nodeId === 'wf-12' || nodeId === 'wf-p2') nextBadges.add('first-deploy')
+
       setProgress((prev) => ({
         ...prev,
         xp: prev.xp + awardedXp,
@@ -182,10 +223,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         lastActiveDate: today,
         dailyQuestDoneDate: today,
         completedNodes: { ...prev.completedNodes, [nodeId]: nextStars },
+        badges: Array.from(nextBadges),
         recentlyUnlockedNodeId: !alreadyDone ? nextNodeId : null,
       }))
 
-      // Persist to Supabase RLS tables if signed in
       if (user && supabase) {
         void supabase.from('tree_profiles').upsert(
           {
@@ -216,6 +257,26 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     [progress, bottomUp, user, displayName]
   )
 
+  const submitSprint = useCallback(
+    (sprint: Omit<SubmittedSprint, 'id' | 'submittedAt'>) => {
+      const entry: SubmittedSprint = {
+        ...sprint,
+        id: `sprint-${Date.now()}`,
+        submittedAt: new Date().toISOString().slice(0, 10),
+      }
+      setProgress((prev) => {
+        const nextBadges = Array.from(new Set([...prev.badges, 'first-sprint']))
+        return {
+          ...prev,
+          xp: prev.xp + 120,
+          badges: nextBadges,
+          submittedSprints: [entry, ...prev.submittedSprints],
+        }
+      })
+    },
+    []
+  )
+
   const toggleMute = useCallback(() => {
     setProgress((prev) => ({ ...prev, muted: !prev.muted }))
   }, [])
@@ -233,6 +294,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         syncing,
         getNodeState,
         completeLesson,
+        submitSprint,
         toggleMute,
         clearUnlockHighlight,
       }}

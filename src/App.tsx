@@ -6,7 +6,8 @@ import { AppShell } from '@/components/layout/AppShell'
 import { WorldPage } from '@/pages/WorldPage'
 import { LessonPage } from '@/pages/LessonPage'
 import { LoginPage } from '@/pages/LoginPage'
-import { ArenaPage, ProfilePage } from '@/pages/PlaceholderPages'
+import { ArenaPage } from '@/pages/ArenaPage'
+import { ProfilePage } from '@/pages/ProfilePage'
 
 export function App() {
   return (
